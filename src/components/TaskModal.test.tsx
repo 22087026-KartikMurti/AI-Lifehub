@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import TaskModal from './TaskModal'
 import { Task } from '@/src/types/task'
 
-describe('Edit Task', () => {
+describe('Create and Edit Task', () => {
   const testDate = new Date(Date.now()).toISOString()
   const mockTask: Task = {
     id: '1',
@@ -22,6 +22,12 @@ describe('Edit Task', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('should render modal without task data with a "Create Task" title', () => {
+    render(<TaskModal onSave={mockOnSave} onClose={mockOnClose} />)
+
+    expect(screen.getByText('Create Task')).toBeInTheDocument()
   })
 
   it('should render modal with task data', () => {
@@ -105,7 +111,7 @@ describe('Edit Task', () => {
   })
 })
 
-describe('Edit Task - Negative Testing', () => {
+describe('Create and Edit Task - Negative Testing', () => {
   const testDate = new Date(Date.now()).toISOString()
   const mockTask: Task = {
     id: '1',
