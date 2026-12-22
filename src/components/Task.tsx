@@ -34,7 +34,7 @@ export default function TaskPage({
       <div className="flex items-start gap-3">
         <Button
           aria-label="Toggle task completion"
-          onClick={() => onToggle(task.id)}
+          onClick={() => onToggle(task.id!)}
           className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
             task.completed
               ? 'bg-blue-600 border-blue-600 hover:bg-blue-400 hover:border-blue-400 dark:bg-blue-400 dark:border-blue-400 dark:hover:bg-blue-600 dark:hover:border-blue-600'
@@ -77,7 +77,7 @@ export default function TaskPage({
         
         <Button
           aria-label="Delete task"
-          onClick={() => onDelete(task.id)}
+          onClick={() => onDelete(task.id!)}
           variant='danger'
           className="px-2 py-2 hover:bg-red-200 dark:hover:bg-red-600 rounded-full"
         >
