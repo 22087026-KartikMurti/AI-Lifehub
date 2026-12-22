@@ -42,6 +42,14 @@ describe('TasksSection', () => {
       expect(screen.getByText('Loading...')).toBeInTheDocument()
     })
 
+    it('should render the Create Task button', () => {
+      vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
+
+      render(<TasksPage />)
+
+      expect(screen.getByText('Create Task')).toBeInTheDocument()
+    })
+
     it('should fetch and display tasks', async () => {
       vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
 
@@ -104,6 +112,22 @@ describe('TasksSection', () => {
 
       await waitFor(() => {
         expect(screen.getByText(/Failed to fetch tasks/)).toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('Task Create', () => {
+    it('should set creatingTask to true when "Create Task" button is clicked', async () => {
+      const user = userEvent.setup()
+      vi.mocked(taskService.getTasks).mockResolvedValue([])
+
+      render(<TasksPage />)
+
+      const createButton = screen.getAllByRole('button', { name: 'Create Task' })[0]
+      await user.click(createButton)
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Create Task' })).toBeInTheDocument()
       })
     })
   })
