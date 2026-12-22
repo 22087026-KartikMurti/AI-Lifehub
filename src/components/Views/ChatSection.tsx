@@ -82,6 +82,29 @@ export default function ChatSection() {
               content: `There was an error creating the task in the database: ${error}`
             }])
           }
+        } else if(parsed.action === 'edit_task'){
+          try {
+
+            const editedTask = await taskService.updateTask(parsed.task.id, parsed.task)
+
+            if(editedTask) {
+              setToast({ message: 'Task Edited Successfully!', type: 'success' })
+              setMessages(prev => [...prev, { role: 'assistant', content: parsed.message }])
+            } else {
+              setToast({ message: 'Edited task returned null', type: 'error' })
+              setMessages(prev => [...prev, { role: 'assistant', content: parsed.message }])
+            }
+
+          } catch(error) {
+            setToast({ 
+              message: `There was an error editing the task in the database: ${error}`, 
+              type: 'error' 
+            })
+            setMessages(prev => [...prev, { 
+              role: 'assistant', 
+              content: `There was an error editing the task in the database: ${error}`
+            }])
+          }
         } else {
           setMessages(prev => [...prev, { role: 'assistant', content: parsed.message }])
         }

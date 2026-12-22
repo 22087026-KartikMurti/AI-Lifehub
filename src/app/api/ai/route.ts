@@ -1,8 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
-
-// Todo: Uncomment HTTP-referer in production build
+import { prisma } from "@/src/lib/db/prisma"
+import { verifyToken } from "@/src/utils/tokenHelper"
 
 export async function POST(request: NextRequest) {
+
+  const token = request.cookies.get("auth_token")?.value
+  if(!token)
+    return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
+
+  let userId: string
+  try {
+    userId = verifyToken(token).id
+  } catch {
+    return NextResponse.json({ error: "Invalid Session" }, { status: 401 })
+  }
+
   try {
     const { input } = await request.json() //user input
     /*
@@ -17,6 +29,11 @@ export async function POST(request: NextRequest) {
     if(!baseUrl)
       throw new Error("NEXT_PUBLIC_BASE_URL is not set")
 
+    //Tasks for AI context
+    const tasks = await prisma.task.findMany({
+      where: { userId },
+    })
+
     //Openrouter API (HTTP Referer is optional, only for logging)
     const promptResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: 'POST',
@@ -27,11 +44,11 @@ export async function POST(request: NextRequest) {
         },
 
         body: JSON.stringify({
-          "model": "nemotron-3-super-120b-a12b:free",
+          "model": "nemotron-3.5-super-vl:free",
           "messages": [
             {
               "role": "system",
-              "content": `You are a helpful task management assistant. Your job is to help users create tasks from natural language descriptions.
+              "content": `You are a helpful task management assistant. Your job is to help users create/edit or delete tasks from natural language descriptions.
 
 When a user describes what they need to do, extract the following information:
 - title: A clear, concise task title
@@ -50,6 +67,14 @@ OR if you need clarification:
 OR if listing tasks:
 {"action":"list","message":"Here are your tasks..."}
 
+OR if user wants to edit task:
+{"action":"edit_task","message":"Task has been edited"}
+
+OR if user wants to delete task:
+{"action":"delete_task","message":"Task has been deleted"}
+
+Here are the tasks: ${JSON.stringify(tasks)}
+
 Examples:
 User: "Drink water every 2 hours"
 {"action":"create_task","task":{"title":"Drink water","description":"Stay hydrated","dueDate":null,"priority":"medium","recurring":true,"recurringInterval":"every 2 hours"},"message":"I've created a recurring task to drink water every 2 hours!"}
@@ -57,11 +82,18 @@ User: "Drink water every 2 hours"
 User: "Review the project proposal by Friday"
 {"action":"create_task","task":{"title":"Review project proposal","description":"","dueDate":"${currentDate}","priority":"high","recurring":false,"recurringInterval":null},"message":"I've created a high-priority task to review the project proposal by Friday!"}
 
+User: "Edit and change my assignment due date to next Thursday"
+{"action":"edit_task","task":{"id":"1","dueDate":"${currentDate}"},"message":"I changed the due date for your assignment to next week Thursday."}
+
+User: "Delete the assignment task"
+{"action":"delete_task","task":{"id":"1"},"message":"I successfully deleted the assignment task."}
+
 Current date context: ${currentDate}`,
             },
 
-            { "role": "user", "content": input }
-            
+            { "role": "user", 
+              "content": input
+            },            
           ],
           "reasoning": { "enabled": true }
         })

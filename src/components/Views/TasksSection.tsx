@@ -197,7 +197,7 @@ export default function TasksPage() {
                 </div>
                 <p className="text-gray-500 dark:text-gray-300 mb-2">No tasks yet</p>
                 <p className="text-sm text-gray-400">
-                  Go to Chat to create your first task
+                  Create your first task to see it here
                 </p>
               </div>
 

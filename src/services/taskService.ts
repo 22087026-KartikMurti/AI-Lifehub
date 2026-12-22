@@ -19,10 +19,10 @@ export const taskService = {
   /**
    * Retrieves all tasks from the backend.
    *
-   * @returns {Promise<any>} A promise that resolves to the task list returned by the API.
+   * @returns {Promise<Task[]>} A promise that resolves to the task list returned by the API.
    * @throws {Error} If the request fails or the backend returns an error payload.
    */
-  async getTasks(): Promise<any> {
+  async getTasks(): Promise<Task[]> {
     const res = await fetch(`${getBaseUrl()}/api/tasks`)
     const data = await res.json()
 
