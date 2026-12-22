@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import ChatSection from './ChatSection'
 import { aiService } from '@/src/services/aiService'
 import { taskService } from '@/src/services/taskService'
+import { Task } from '@/src/types/task'
 
 vi.mock('@/src/services/aiService')
 vi.mock('@/src/services/taskService')
@@ -19,7 +20,7 @@ describe('Chat Section', () => {
     beforeEach(() => {
       vi.mocked(taskService.getTasks).mockResolvedValue([])
     })
-    
+
     it('should render welcome message', () => {
       render(<ChatSection />)
 
@@ -191,7 +192,7 @@ describe('Chat Section', () => {
       vi.mocked(aiService.processPrompt).mockResolvedValue(JSON.stringify({
         action: 'create_task',
         task: mockTask,
-        message: 'Task created successfully!'
+        message: 'Operation complete'
       }))
       vi.mocked(taskService.createTask).mockResolvedValue(mockTask)
 
@@ -223,6 +224,165 @@ describe('Chat Section', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Created task returned null')).toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('Task Editing Flow', () => {
+    it('should edit task and show success toast', async () => {
+      const user = userEvent.setup()
+      const mockTask = {
+        id: '1',
+        title: 'Drink water',
+        priority: 'medium' as const,
+        completed: false,
+        recurring: true,
+        recurringInterval: 'hourly',
+        createdAt: new Date().toISOString()
+      }
+      vi.mocked(aiService.processPrompt).mockResolvedValue(JSON.stringify({
+        action: 'edit_task',
+        task: mockTask,
+        message: 'Operation complete'
+      }))
+      vi.mocked(taskService.updateTask).mockResolvedValue(mockTask)
+
+      render(<ChatSection />)
+
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Drink water hourly')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getByText('Task Edited Successfully!')).toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('Task Deleting Flow', () => {
+
+    beforeEach(() => {
+      vi.mocked(aiService.processPrompt).mockResolvedValue(JSON.stringify({
+        action: "delete_task",
+        task: { id: mockTasks[1].id },
+        message: 'Task deleted',
+      }))
+    })
+
+    const mockTasks: Task[] = [
+      {
+        id: '1',
+        title: 'Drink water',
+        priority: 'medium' as const,
+        completed: false,
+        recurring: true,
+        recurringInterval: 'hourly',
+        createdAt: new Date().toISOString()      
+      },
+      {    
+        id: '2',
+        title: 'Task 2',
+        description: 'Description 2',
+        priority: 'medium',
+        completed: true,
+        recurring: false,
+        createdAt: new Date().toISOString()
+      }
+    ]
+
+    it('should delete task and show success toast', async () => {
+      const user = userEvent.setup()
+      
+      vi.mocked(taskService.deleteTask).mockResolvedValue(mockTasks[1])
+
+      render(<ChatSection />)
+
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Delete drink water hourly task')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getByText('Task Deleted Successfully!')).toBeInTheDocument()
+      })
+    })
+
+    it('should show undo option after deletion', async () => {
+      const user = userEvent.setup()
+      vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
+      vi.mocked(taskService.deleteTask).mockResolvedValue(mockTasks[1])
+
+      render(<ChatSection />)
+
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Delete task 2')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+      })
+    })
+
+    it('should restore deleted task when undo is clicked', async () => {
+      const user = userEvent.setup()
+      vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
+      vi.mocked(taskService.deleteTask).mockResolvedValue(mockTasks[1])
+      vi.mocked(taskService.createTask).mockResolvedValue(mockTasks[1])
+
+      render(<ChatSection />)
+
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Delete task 2')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+      })
+
+      const undoButton = screen.getByRole('button', { name: 'Undo' })
+      await user.click(undoButton)
+
+      await waitFor(() => {
+        expect(screen.getByText('Task Restored!')).toBeInTheDocument()
+      })
+    })
+
+    it('should handle deletion error', async () => {
+      const user = userEvent.setup()
+      vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
+      vi.mocked(taskService.deleteTask).mockRejectedValue(new Error('Delete failed'))
+
+      render(<ChatSection />)
+      
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Delete task 2')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/Delete failed/).length).toBeGreaterThan(0)
+      })
+    })
+
+    it('should handle restore error', async () => {
+      const user = userEvent.setup()
+      vi.mocked(taskService.getTasks).mockResolvedValue(mockTasks)
+      vi.mocked(taskService.deleteTask).mockResolvedValue(mockTasks[1])
+      vi.mocked(taskService.createTask).mockRejectedValue(new Error('Restore failed'))
+
+      render(<ChatSection />)
+
+      const input = screen.getByPlaceholderText(/Describe your task/)
+      await user.type(input, 'Delete task 2')
+      await user.click(screen.getByRole('button', { name: 'Send message'  }))
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+      })
+
+      const undoButton = screen.getByRole('button', { name: 'Undo' })
+      await user.click(undoButton)
+
+      await waitFor(() => {
+        expect(screen.getByText(/Restore failed/)).toBeInTheDocument()
       })
     })
   })
@@ -260,7 +420,7 @@ describe('Chat Section', () => {
       })
     })
 
-    it('should handle task creation error', async () => {
+    it('should handle task operation error', async () => {
       const user = userEvent.setup()
       vi.mocked(aiService.processPrompt).mockResolvedValue(JSON.stringify({
         action: 'create_task',
