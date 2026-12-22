@@ -179,11 +179,23 @@ export default function TasksPage() {
       )}
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-            Tasks: <span className={`${tasks.filter(t => t.completed).length !== tasks.length ? 'text-yellow-600 dark:text-yellow-300' : 'text-green-500 dark:text-green-300'}`}>
-              {tasks.filter(t => t.completed).length} / {tasks.length}
-            </span>
-          </h2>
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+              Tasks: <span className={`${tasks.filter(t => t.completed).length !== tasks.length ? 'text-yellow-600 dark:text-yellow-300' : 'text-green-500 dark:text-green-300'}`}>
+                {tasks.filter(t => t.completed).length} / {tasks.length}
+              </span>
+            </h2>
+
+            <div className="shrink-0 [&>button]:inline-flex [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-lg [&>button]:px-4 [&>button]:py-2 [&>button]:shadow-sm [&>button]:transition-colors [&>button]:duration-200 [&>button]:focus-visible:outline-none [&>button]:focus-visible:ring-2 [&>button]:focus-visible:ring-blue-500 [&>button]:focus-visible:ring-offset-2">
+              <Button
+                className="border border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 hover:shadow-md active:scale-[0.98] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:border-gray-500 dark:hover:bg-gray-600 dark:hover:text-white"
+                onClick={() => setCreatingTask(true)}
+              >
+                <Plus size={18} />
+                Create Task
+              </Button>
+            </div>
+          </div>
 
           {loadingTasks ? (
 
@@ -233,8 +245,6 @@ export default function TasksPage() {
           onSave={createTask}
         />
       ) : null}
-
-      <Button variant="primary" onClick={() => setCreatingTask(true)}>Create Task</Button>
     </>
   )
 }
