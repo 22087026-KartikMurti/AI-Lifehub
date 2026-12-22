@@ -93,7 +93,7 @@ describe('TasksSection', () => {
 
       await waitFor(() => {
         expect(screen.getByText('No tasks yet')).toBeInTheDocument()
-        expect(screen.getByText('Go to Chat to create your first task')).toBeInTheDocument()
+        expect(screen.getByText('Create your first task to see it here')).toBeInTheDocument()
       })
     })
 

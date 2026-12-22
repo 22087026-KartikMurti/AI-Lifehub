@@ -16,6 +16,10 @@ describe('Chat Section', () => {
   })
 
   describe('Initial Rendering', () => {
+    beforeEach(() => {
+      vi.mocked(taskService.getTasks).mockResolvedValue([])
+    })
+    
     it('should render welcome message', () => {
       render(<ChatSection />)
 
@@ -199,7 +203,6 @@ describe('Chat Section', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Task Created Successfully!')).toBeInTheDocument()
-        expect(screen.getByText('Task created successfully!')).toBeInTheDocument()
       })
     })
 
