@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server"
-import { prisma } from "@/src/lib/db/prisma"
 import { verifyToken } from "@/src/utils/tokenHelper"
 
 export async function POST(request: NextRequest) {
@@ -8,15 +7,14 @@ export async function POST(request: NextRequest) {
   if(!token)
     return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
 
-  let userId: string
   try {
-    userId = verifyToken(token).id
+    verifyToken(token).id
   } catch {
     return NextResponse.json({ error: "Invalid Session" }, { status: 401 })
   }
 
   try {
-    const { input } = await request.json() //user input
+    const { input, tasks } = await request.json() //user input
     /*
      * new Date object for current date and time - 'T' splits the time from the date
      * E.g. 2026-09-27T05:42:13.123Z becomes ["2026-09-27", "05:42:13.123Z]
@@ -28,11 +26,6 @@ export async function POST(request: NextRequest) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
     if(!baseUrl)
       throw new Error("NEXT_PUBLIC_BASE_URL is not set")
-
-    //Tasks for AI context
-    const tasks = await prisma.task.findMany({
-      where: { userId },
-    })
 
     //Openrouter API (HTTP Referer is optional, only for logging)
     const promptResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {

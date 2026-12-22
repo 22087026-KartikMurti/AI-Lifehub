@@ -1,5 +1,5 @@
 import getBaseUrl from "@/src/utils/getBaseUrl"
-
+import { Task } from "@/src/types/task"
 /**
  * Service responsible for communicating with the application's AI endpoint.
  *
@@ -27,14 +27,14 @@ export const aiService = {
    * const reply = await aiService.processPrompt("Summarize my top priorities for today.");
    * console.log(reply);
    */
-  async processPrompt(userMessage: string): Promise<string> {
+  async processPrompt(userMessage: string, tasks: Task[]): Promise<string> {
     const response = await fetch(`${getBaseUrl()}/api/ai`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       
-      body: JSON.stringify({ input: userMessage })
+      body: JSON.stringify({ input: userMessage, tasks })
     })
 
     if(!response.ok) {

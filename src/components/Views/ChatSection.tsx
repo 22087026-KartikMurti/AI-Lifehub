@@ -54,7 +54,9 @@ export default function ChatSection() {
 
     try {
 
-      const aiResponse = await aiService.processPrompt(userMessage)
+      const tasks = await taskService.getTasks()
+
+      const aiResponse = await aiService.processPrompt(userMessage, tasks)
 
       try {
         const parsed = JSON.parse(aiResponse)
@@ -103,6 +105,41 @@ export default function ChatSection() {
             setMessages(prev => [...prev, { 
               role: 'assistant', 
               content: `There was an error editing the task in the database: ${error}`
+            }])
+          }
+        } else if(parsed.action === "delete_task") {
+          try {
+
+            const deletedTask = await taskService.deleteTask(parsed.task.id)
+
+            if(deletedTask) {
+              setToast({ 
+                message: 'Task Deleted Successfully!', 
+                type: 'success',
+                undo: true,
+                onRestore: async () => {
+                  try {
+                    await taskService.createTask(deletedTask)
+                    setToast({ message: 'Task Restored!', type: 'success' })
+                  } catch(error) {
+                    setToast({ message: `Failed to restore task: ${error}`, type: 'error' })
+                  }
+                }
+              })
+              setMessages(prev => [...prev, { role: 'assistant', content: parsed.message }])
+            } else {
+              setToast({ message: 'Deleted task returned null', type: 'error' })
+              setMessages(prev => [...prev, { role: 'assistant', content: parsed.message }])
+            }
+
+          } catch(error) {
+            setToast({ 
+              message: `There was an error deleting the task in the database: ${error}`, 
+              type: 'error' 
+            })
+            setMessages(prev => [...prev, { 
+              role: 'assistant', 
+              content: `There was an error deleting the task in the database: ${error}`
             }])
           }
         } else {
