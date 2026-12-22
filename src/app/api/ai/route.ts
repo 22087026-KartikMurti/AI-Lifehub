@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
         },
 
         body: JSON.stringify({
-          "model": "nemotron-3.5-super-vl:free",
+          "model": "nvidia/nemotron-3.5-super-vl:free",
           "messages": [
             {
               "role": "system",
