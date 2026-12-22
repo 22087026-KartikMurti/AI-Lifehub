@@ -55,8 +55,18 @@ export default function ChatSection() {
     try {
 
       const tasks = await taskService.getTasks()
+      const tasksForAI = tasks.map(({ id, title, description, priority, dueDate, completed, recurring, recurringInterval}) => ({
+        id,
+        title,
+        description,
+        priority,
+        dueDate,
+        completed,
+        recurring,
+        recurringInterval,
+      }))
 
-      const aiResponse = await aiService.processPrompt(userMessage, tasks)
+      const aiResponse = await aiService.processPrompt(userMessage, tasksForAI)
 
       try {
         const parsed = JSON.parse(aiResponse)
